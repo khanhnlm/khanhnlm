@@ -2,11 +2,11 @@
 <h3 align="center">IoT Student at Posts and Telecommunications Institute of Technology (PTIT)</h3>
 
 - 💬 Ask me about **STM32 programming, ESP32 IoT projects, Embedded C, Real-time systems**
-- 📫 How to reach me: **khanhnlm2509@gmail.com**
+
+- 📫 How to reach me **khanhnlm2509@gmail.com**
 
 <h3 align="left">Connect with me:</h3>
 <p align="left">
-  <!-- Bạn có thể thêm LinkedIn, GitHub, Facebook... ở đây sau -->
 </p>
 
 <h3 align="left">Languages and Tools:</h3>
@@ -23,7 +23,7 @@
   <a href="https://www.python.org" target="_blank" rel="noreferrer">
     <img src="https://raw.githubusercontent.com/devicons/devicon/master/icons/python/python-original.svg" alt="python" width="40" height="40"/>
   </a>
-  <a href="https://www.silabs.com/" target="_blank" rel="noreferrer">
-    <img src="https://cdn.worldvectorlogo.com/logos/silicon-labs.svg" alt="siliconlabs" width="40" height="40"/>
+  <a href="https://platformio.org/" target="_blank" rel="noreferrer">
+    <img src="https://cdn.worldvectorlogo.com/logos/platformio.svg" alt="platformio" width="40" height="40"/>
   </a>
 </p>
