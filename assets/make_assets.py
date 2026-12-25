@@ -1,18 +1,17 @@
 """Draws every image used in README.md in pixel art: a rover on Mars.
 
-Usage: python make_assets.py   (no extra packages needed)
-Run it again to refresh the GitHub stats (public data only).
+Usage: python make_assets.py   (needs `gh` logged in, no extra packages)
+Run it again to refresh the GitHub stats. Private repos are counted, but only totals are drawn.
 """
 import json
+import math
 import random
-import re
-import urllib.request
+import subprocess
 from collections import Counter
 from datetime import date
 from pathlib import Path
 
 USER = "khanhnlm"
-LANGS = {"C", "C++", "Python", "JavaScript", "Dart"}
 SECTIONS = {"stats": "GITHUB STATS", "stack": "TECH STACK", "projects": "PROJECTS"}
 OUT = Path(__file__).parent
 THEMES = {
@@ -167,84 +166,118 @@ def footer(c, _):
     return svg(1200, 42, "Mars ground", terrain(6, c), STYLE)
 
 
-def activity(c, data):
-    weeks, x0, base, size = data["weeks"], 70, 236, 16
-    peak = max(max(v for _, v in weeks), 1)
-    step, unit = 1130 / len(weeks), max(1, -(-peak // 10))
-    s = [text("CONTRIBUTIONS PER WEEK", 0, 6, 4, c["ink"]), text("LAST 12 MONTHS", 1200, 10, 3, c["soft"], "end")]
+# ---------- stat cards: square cells, labels in the viewer's own font ----------
+SANS = "-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif"
+CARD = {"dark": dict(bg="#161b22", edge="#30363d", empty="#21262d", ink="#e6edf3", soft="#8b949e",
+                     heat=["#7a3018", "#96401f", "#b5532c", "#d0662f", "#e87f35", "#f59b3d", "#ffb944", "#ffd23d"],
+                     lang={"C": "#8b949e", "C++": "#f34b7d", "Dart": "#00b4ab", "JavaScript": "#f1e05a", "Python": "#4b8bd0"}),
+        "light": dict(bg="#ffffff", edge="#d1d9e0", empty="#eceff2", ink="#1f2328", soft="#59636e",
+                      heat=["#f5b98f", "#efa06c", "#e8874c", "#dd6f33", "#cb5c25", "#b54b1c", "#973b15", "#772c0f"],
+                      lang={"C": "#6e7781", "C++": "#d6336c", "Dart": "#00918a", "JavaScript": "#c9a400", "Python": "#3572a5"})}
+
+
+def lbl(x, y, s, size, color, weight=400, anchor="start"):
+    return f'<text x="{x:g}" y="{y:g}" font-size="{size}" font-weight="{weight}" fill="{color}" text-anchor="{anchor}">{s}</text>'
+
+
+def sq(x, y, size, color):
+    return f'<path fill="{color}" d="M{x:g} {y:g}h{size}v{size}h-{size}z"/>'
+
+
+def card(w, h, title, sub, body, c):
+    return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {w} {h}" width="{w}" height="{h}" role="img" aria-label="{title}: {sub}">'
+            f'<title>{title}: {sub}</title><g font-family="{SANS}"><rect x=".5" y=".5" width="{w-1}" height="{h-1}" rx="6" fill="{c["bg"]}" stroke="{c["edge"]}"/>'
+            + sq(16, 18, 6, c["heat"][4]) + lbl(28, 25, title, 14, c["ink"], 600) + lbl(16, 45, sub, 11, c["soft"]) + body + "</g></svg>")
+
+
+def stat_row(y, w, items, c):
+    s = [f'<path d="M16 {y}H{w-16}" stroke="{c["edge"]}"/>']
+    for i, (name, value) in enumerate(items):
+        x = 16 + i * (w - 32) / len(items)
+        s.append(lbl(x, y + 17, name, 10.5, c["soft"]) + lbl(x, y + 37, value, 15, c["ink"], 700))
+    return "".join(s)
+
+
+def activity(theme, d):
+    c, rows, size, x0, y0 = CARD[theme], 8, 11, 46, 60
+    weeks, peak = d["weeks"], max(max(n for _, n in d["weeks"]), 1)
+    step, s = (864 - x0) / len(weeks), []
     for i, (day, n) in enumerate(weeks):
-        x = round(x0 + i * step)
-        s.append(f'<path fill="{c["dim"]}" d="M{x} {base}h{size}v4h-{size}z"/>')
-        for k in range(-(-n // unit)):
-            s.append(f'<path fill="{c["top"] if k == -(-n // unit) - 1 else c["ground"]}" d="M{x} {base - 18 * (k + 1)}h{size}v{size}h-{size}z"/>')
+        x = round(x0 + i * step, 1)
+        level = max(1, round(math.sqrt(n / peak) * rows)) if n else 0  # square root keeps quiet weeks visible
+        s += [sq(x, y0 + (rows - 1 - r) * 15, size, c["heat"][r] if r < level else c["empty"]) for r in range(rows)]
         if day.day <= 7 and i < len(weeks) - 1:
-            s.append(text(day.strftime("%b").upper(), x, base + 16, 3, c["soft"]))
-    s += [text(str(peak), 50, base - 18 * -(-peak // unit), 3, c["soft"], "end"), text("0", 50, base - 16, 3, c["soft"], "end")]
-    for x, label, value in ((0, "TOTAL", data["total"]), (310, "ACTIVE DAYS", data["active"]), (620, "BEST WEEK", peak),
-                            (930, "LONGEST STREAK", f'{data["streak"]} DAYS')):
-        s.append(text(label, x, 304, 3, c["soft"]) + text(str(value), x, 336, 5, c["ink"]))
-    return svg(1200, 376, f'{data["total"]} contributions in the last 12 months', "".join(s))
+            s.append(lbl(x, y0 + rows * 15 + 12, day.strftime("%b"), 10, c["soft"]))
+    s += [lbl(38, y0 + 9, peak, 10, c["soft"], anchor="end"), lbl(38, y0 + 114, 0, 10, c["soft"], anchor="end")]
+    s.append(stat_row(208, 880, [("Total", d["total"]), ("Commits", d["commits"]), ("Pull requests", d["prs"]), ("New repos", d["new_repos"]),
+                                 ("Longest streak", f'{d["streak"]} days'), ("Best day", d["best"])], c))
+    return card(880, 260, "Contributions", f'{d["total"]} in the last 12 months · one column per week', "".join(s), c)
 
 
-def blocks(title, note, key, unit, size):
-    def draw(c, data):
-        rows = data[key]
-        s = [text(title, 0, 6, 4, c["ink"]), text(note, 0, 46, 3, c["soft"])]
-        for i, (name, n) in enumerate(rows):
-            y, full = 88 + i * 38, -(-n // unit)
-            s.append(text(name.upper(), 0, y, 3, c["ink"]))
-            s += [f'<path fill="{c["top"] if k == full - 1 else c["ground"]}" d="M{200 + k * (size + 2)} {y}h{size}v21h-{size}z"/>' for k in range(full)]
-            s.append(text(str(n), 540, y, 3, c["ink"], "end"))
-        return svg(580, 270, f"{title.title()}: " + ", ".join(f"{a} {b}" for a, b in rows), "".join(s))
-    return draw
+def languages(theme, d):
+    c, rows, total = CARD[theme], d["langs"], sum(n for _, n in d["langs"])
+    ring = [(math.atan2(x, -y) % math.tau, x, y) for x in range(-9, 10) for y in range(-9, 10) if 5.6 <= math.hypot(x, y) <= 9.2]
+    ring.sort()
+    s, start = [], 0
+    for i, (name, n) in enumerate(rows):
+        end = round(len(ring) * sum(m for _, m in rows[:i + 1]) / total)
+        color, y = c["lang"].get(name, c["soft"]), 92 + i * 27
+        s += [sq(100 + x * 8 - 3, 142 + y_ * 8 - 3, 6.5, color) for _, x, y_ in ring[start:end]]
+        start = end
+        s += [sq(206, y - 9, 9, color), lbl(224, y, name, 12, c["ink"]), lbl(352, y, n, 11, c["soft"], anchor="end"),
+              lbl(418, y, f"{round(100 * n / total)}%", 12, c["ink"], 700, "end")]
+    s += [lbl(100, 145, total, 20, c["ink"], 700, "middle"), lbl(100, 160, "repos", 10, c["soft"], anchor="middle")]
+    return card(434, 240, "Languages", "Main language of each repo", "".join(s), c)
 
 
-# ---------- public GitHub data ----------
-def get(url):
-    return urllib.request.urlopen(url, timeout=30).read().decode()
+def journey(theme, d):
+    c, cols, peak, s = CARD[theme], 34, max(max(n for _, n in d["years"]), 1), []
+    for i, (year, n) in enumerate(d["years"][-5:]):
+        y, level = 82 + i * 24, max(1, round(n / peak * cols)) if n else 0
+        s.append(lbl(16, y, year, 11, c["soft"]))
+        s += [sq(56 + k * 9, y - 7, 7, c["heat"][k * 8 // cols] if k < level else c["empty"]) for k in range(cols)]
+        s.append(lbl(418, y, n, 12, c["ink"], 700, "end"))
+    s.append(stat_row(188, 434, [("Repos", d["repos"]), ("Public", d["public"]), ("Active days", d["active"])], c))
+    return card(434, 240, "Journey", f'Contributions per year since {d["years"][0][0]}', "".join(s), c)
 
 
-def calendar(query=""):
-    html = get(f"https://github.com/users/{USER}/contributions{query}")
-    days = {i: date.fromisoformat(d) for d, i in re.findall(r'data-date="([\d-]+)" id="([^"]+)"', html)}
-    tips = re.findall(r'<tool-tip[^>]* for="([^"]+)"[^>]*>(No|[\d,]+) contribution', html)
-    counts = {days[i]: 0 if n == "No" else int(n.replace(",", "")) for i, n in tips if i in days}
-    return dict(sorted(counts.items()))
+# ---------- GitHub data ----------
+def gql(query):
+    run = subprocess.run(["gh", "api", "graphql", "-f", f"query={query}"], check=True, capture_output=True)
+    return json.loads(run.stdout)["data"]["viewer"]
 
 
 def collect():
-    days = calendar()
-    weeks = {}
-    for d, n in days.items():
-        start = date.fromordinal(d.toordinal() - d.toordinal() % 7)  # weeks start on Sunday
-        weeks[start] = weeks.get(start, 0) + n
+    me = gql("""{viewer{createdAt repositories(first:100,ownerAffiliations:OWNER,isFork:false){nodes{name isPrivate primaryLanguage{name}}}
+      contributionsCollection{totalCommitContributions totalPullRequestContributions totalRepositoryContributions
+      contributionCalendar{totalContributions weeks{contributionDays{date contributionCount}}}}}}""")
+    cc, repos = me["contributionsCollection"], me["repositories"]["nodes"]
+    weeks = [w["contributionDays"] for w in cc["contributionCalendar"]["weeks"]]
+    days = [d["contributionCount"] for w in weeks for d in w]
     streak = run = 0
-    for n in days.values():
+    for n in days:
         run = run + 1 if n else 0
         streak = max(streak, run)
-    years = []
-    for y in range(2023, date.today().year + 1):
-        cal = calendar(f"?from={y}-01-01&to={y}-12-31")
-        years.append((str(y), sum(n for d, n in cal.items() if d.year == y)))
-    langs, size = Counter(), Counter()
-    for repo in json.loads(get(f"https://api.github.com/users/{USER}/repos?per_page=100")):
-        if repo["fork"] or repo["name"] == USER:
-            continue
-        for name, n in json.loads(get(repo["languages_url"])).items():
-            if name in LANGS:
-                langs[name] += 1
-                size[name] += n
-    rows = sorted(langs.items(), key=lambda kv: (-kv[1], -size[kv[0]]))
-    return dict(weeks=sorted(weeks.items()), total=sum(days.values()), active=sum(1 for n in days.values() if n),
-                streak=streak, years=years, langs=rows)
+    span = range(int(me["createdAt"][:4]), date.today().year + 1)
+    per_year = gql("{viewer{" + "".join(f'y{y}:contributionsCollection(from:"{y}-01-01T00:00:00Z",to:"{y}-12-31T23:59:59Z")'
+                                        "{contributionCalendar{totalContributions}}" for y in span) + "}}")
+    # The profile repo is left out of the languages: it only holds this script.
+    langs = Counter(r["primaryLanguage"]["name"] for r in repos if r["primaryLanguage"] and r["name"] != USER)
+    return dict(weeks=[(date.fromisoformat(w[0]["date"]), sum(d["contributionCount"] for d in w)) for w in weeks],
+                total=cc["contributionCalendar"]["totalContributions"], commits=cc["totalCommitContributions"],
+                prs=cc["totalPullRequestContributions"], new_repos=cc["totalRepositoryContributions"],
+                streak=streak, best=max(days), active=sum(1 for n in days if n), repos=len(repos),
+                public=sum(1 for r in repos if not r["isPrivate"]), langs=sorted(langs.items(), key=lambda kv: (-kv[1], kv[0])),
+                years=[(str(y), per_year[f"y{y}"]["contributionCalendar"]["totalContributions"]) for y in span])
 
 
 data = collect()
 print({k: v for k, v in data.items() if k != "weeks"}, len(data["weeks"]), "weeks")
-images = {"banner": banner, "footer": footer, "activity": activity,
-          "languages": blocks("LANGUAGES", "PUBLIC REPOS USING EACH ONE", "langs", 1, 70),
-          "years": blocks("JOURNEY", "CONTRIBUTIONS PER YEAR", "years", max(1, -(-max(n for _, n in data["years"]) // 24)), 10)}
+images = {"banner": banner, "footer": footer}
 images.update({f"h-{k}": heading(v) for k, v in SECTIONS.items()})
-for name, draw in images.items():
-    for theme, colors in THEMES.items():
+cards = {"activity": activity, "languages": languages, "years": journey}
+for theme, colors in THEMES.items():
+    for name, draw in images.items():
         (OUT / f"{name}-{theme}.svg").write_text(draw(colors, data), encoding="utf-8")
+    for name, draw in cards.items():
+        (OUT / f"{name}-{theme}.svg").write_text(draw(theme, data), encoding="utf-8")
