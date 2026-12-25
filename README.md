@@ -1,10 +1,8 @@
 <p align="center">
-<a href="https://github.com/khanhnlm">
-<picture>
+<a href="https://github.com/khanhnlm"><picture>
 <source media="(prefers-color-scheme: dark)" srcset="./assets/banner-dark.svg">
 <img src="./assets/banner-light.svg" alt="Nguyen Luu Minh Khanh, Embedded Engineer" width="100%">
-</picture>
-</a>
+</picture></a>
 </p>
 
 <p align="center">
@@ -19,45 +17,35 @@
 > Embedded engineer writing C/C++ firmware for ESP32 and STM32. I work on peripheral drivers, sensors, motor control, device communication, OTA updates and low power.
 
 <p align="center">
-<a href="https://github.com/khanhnlm">
-<picture>
+<a href="https://github.com/khanhnlm"><picture>
 <source media="(prefers-color-scheme: dark)" srcset="./assets/h-stats-dark.svg">
 <img src="./assets/h-stats-light.svg" alt="GitHub Stats" width="100%">
-</picture>
-</a>
+</picture></a>
 </p>
 
 <p align="center">
-<a href="https://github.com/khanhnlm">
-<picture>
-<source media="(prefers-color-scheme: dark)" srcset="./assets/activity-dark.svg">
-<img src="./assets/activity-light.svg" alt="Contributions per week over the last 12 months" width="100%">
-</picture>
-</a>
+<a href="https://github.com/khanhnlm"><picture>
+<source media="(prefers-color-scheme: dark)" srcset="./assets/activity-dark.svg?v=2">
+<img src="./assets/activity-light.svg?v=2" alt="Contributions per week over the last 12 months" width="100%">
+</picture></a>
 </p>
 
 <p align="center">
-<a href="https://github.com/khanhnlm">
-<picture>
-<source media="(prefers-color-scheme: dark)" srcset="./assets/languages-dark.svg">
-<img src="./assets/languages-light.svg" alt="Languages used in public repos" width="49%">
-</picture>
-</a>
-<a href="https://github.com/khanhnlm">
-<picture>
-<source media="(prefers-color-scheme: dark)" srcset="./assets/years-dark.svg">
-<img src="./assets/years-light.svg" alt="Contributions per year" width="49%">
-</picture>
-</a>
+<a href="https://github.com/khanhnlm"><picture>
+<source media="(prefers-color-scheme: dark)" srcset="./assets/languages-dark.svg?v=2">
+<img src="./assets/languages-light.svg?v=2" alt="Languages used in public repos" width="49%">
+</picture></a>
+<a href="https://github.com/khanhnlm"><picture>
+<source media="(prefers-color-scheme: dark)" srcset="./assets/years-dark.svg?v=2">
+<img src="./assets/years-light.svg?v=2" alt="Contributions per year" width="49%">
+</picture></a>
 </p>
 
 <p align="center">
-<a href="https://github.com/khanhnlm">
-<picture>
+<a href="https://github.com/khanhnlm"><picture>
 <source media="(prefers-color-scheme: dark)" srcset="./assets/h-stack-dark.svg">
 <img src="./assets/h-stack-light.svg" alt="Tech Stack" width="100%">
-</picture>
-</a>
+</picture></a>
 </p>
 
 **MCU**
@@ -100,12 +88,10 @@
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-4169E1?style=flat-square&logo=postgresql&logoColor=white)
 
 <p align="center">
-<a href="https://github.com/khanhnlm">
-<picture>
+<a href="https://github.com/khanhnlm"><picture>
 <source media="(prefers-color-scheme: dark)" srcset="./assets/h-projects-dark.svg">
 <img src="./assets/h-projects-light.svg" alt="Projects" width="100%">
-</picture>
-</a>
+</picture></a>
 </p>
 
 | Project | What it does | Stack |
@@ -117,10 +103,8 @@
 | 🌿 **[Plant Disease System](https://github.com/khanhnlm/plant-disease-system)** | Plant monitor that reads temperature, humidity and soil moisture. Scope: device side and sensor readings. | ESP32, DHT11, soil moisture |
 
 <p align="center">
-<a href="https://github.com/khanhnlm">
-<picture>
+<a href="https://github.com/khanhnlm"><picture>
 <source media="(prefers-color-scheme: dark)" srcset="./assets/footer-dark.svg">
 <img src="./assets/footer-light.svg" alt="" width="100%">
-</picture>
-</a>
+</picture></a>
 </p>
